@@ -10,7 +10,9 @@
   const hasGsap = !!window.gsap;
   const isTouch = matchMedia('(hover: none)').matches;
   const mobile = () => innerWidth < 700;
-  const LANG = { tr: 'Türkçe', uz: 'Özbekçe', en: 'İngilizce', ar: 'Arapça', es: 'İspanyolca' };
+  const I = window.FI18N || { lang: 'tr', t: s => s, book: b => ({ title: b.t, desc: b.d }) };
+  const t = I.t;
+  const LANG = Object.fromEntries(Object.entries({ tr: 'Türkçe', uz: 'Özbekçe', en: 'İngilizce', ar: 'Arapça', es: 'İspanyolca' }).map(([k, v]) => [k, t(v)]));
   const cover = id => `img/covers/${encodeURIComponent(id)}.webp`;
   // HTML'e yazılan her metin önce kaçışlanır (XSS koruması)
   const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -143,11 +145,11 @@
   function buildShelf() {
     shelf.innerHTML = SHELF.map((id, n) => {
       const b = byId[id], d = 30 + ((n * 37) % 17);
-      return `<button class="slot" role="option" aria-selected="false" data-id="${esc(id)}" style="--d:${d}px;--c:${esc(b.c)};--i:${esc(b.i)}" aria-label="${esc(b.t)}, ${esc(b.a)}">
+      return `<button class="slot" role="option" aria-selected="false" data-id="${esc(id)}" style="--d:${d}px;--c:${esc(b.c)};--i:${esc(b.i)}" aria-label="${esc(I.book(b).title)}, ${esc(b.a)}">
         <div class="book3d">
           <div class="face f-front"><img src="${cover(id)}" alt="" loading="lazy"></div>
           <div class="face f-back"></div>
-          <div class="face f-spine"><span class="sp-band"></span><span class="sp-title">${esc(b.t)}</span><span class="sp-key"></span></div>
+          <div class="face f-spine"><span class="sp-band"></span><span class="sp-title">${esc(I.book(b).title)}</span><span class="sp-key"></span></div>
           <div class="face f-pages"></div>
           <div class="face f-top"></div>
         </div></button>`;
@@ -180,9 +182,9 @@
     detail.classList.add('swap');
     setTimeout(() => {
       $('#bdAuthor').textContent = b.a;
-      $('#bdTitle').textContent = b.t;
+      $('#bdTitle').textContent = I.book(b).title;
       $('#bdLangs').innerHTML = b.l.map(l => `<span>${esc(LANG[l])}</span>`).join('');
-      $('#bdDesc').textContent = b.d;
+      $('#bdDesc').textContent = I.book(b).desc;
       renderPage(b);
       detail.classList.remove('swap');
       checkAudio(id);
@@ -196,7 +198,7 @@
     const [lang, text] = b.x || ['tr', ''];
     el.dir = lang === 'ar' ? 'rtl' : 'ltr';
     el.lang = lang;
-    $('.page-chapter').textContent = lang === 'tr' ? 'Birinci bölüm' : `Birinci bölüm · ${LANG[lang]}`;
+    $('.page-chapter').textContent = lang === I.lang ? t('Birinci bölüm') : `${t('Birinci bölüm')} · ${LANG[lang]}`;
     const words = text.split(/\s+/);
     el.innerHTML = words.map(w => `<span class="w">${esc(w)}</span>`).join(' ');
     const spans = $$('.w', el);
@@ -211,7 +213,7 @@
     $('#bdListen').hidden = !AUDIO.has(id);
   }
   function stopAudio() {
-    audio.pause(); $('#bdListen').classList.remove('playing'); $('#bdListen span').textContent = 'Örnek dinle';
+    audio.pause(); $('#bdListen').classList.remove('playing'); $('#bdListen span').textContent = t('Örnek dinle');
     $$('.w.lit').forEach(w => w.classList.remove('lit'));
   }
   $('#bdListen').addEventListener('click', () => {
@@ -220,7 +222,7 @@
     const src = `audio/${encodeURIComponent(current)}.mp3`;
     if (!audio.src.endsWith(src)) audio.src = src;
     $$('.w', $('#bdText')).forEach(w => w.classList.add('on'));
-    audio.play().then(() => { $('#bdListen').classList.add('playing'); $('#bdListen span').textContent = 'Durdur'; }).catch(() => {});
+    audio.play().then(() => { $('#bdListen').classList.add('playing'); $('#bdListen span').textContent = t('Durdur'); }).catch(() => {});
   });
   // Dinlerken yazı da takip eder (yaklaşık)
   audio.addEventListener('timeupdate', () => {
@@ -305,7 +307,7 @@
     const btn = $('#menuBtn'), m = $('#menu');
     const set = (open) => {
       document.body.classList.toggle('menu-open', open);
-      btn.setAttribute('aria-expanded', open); btn.setAttribute('aria-label', open ? 'Menüyü kapat' : 'Menüyü aç');
+      btn.setAttribute('aria-expanded', open); btn.setAttribute('aria-label', t(open ? 'Menüyü kapat' : 'Menüyü aç'));
       m.setAttribute('aria-hidden', !open);
       $('#nav').classList.remove('hide');
     };

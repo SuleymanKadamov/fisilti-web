@@ -409,20 +409,24 @@ body::before{
 .foot-copy{margin:0}
 
 /* ================= KİTAPLAR SAYFASI ================= */
-.cat-hero{padding:150px 20px 30px;text-align:center}
+.cat-hero{padding:150px 20px 0;text-align:center}
 .cat-hero h1{font-size:clamp(40px,7vw,80px);font-weight:400;line-height:1}
-.filters{position:sticky;top:84px;z-index:20;display:flex;flex-direction:column;gap:8px;max-width:1000px;margin:0 auto;padding:12px 20px}
-.f-row{display:flex;align-items:center;gap:12px;padding:6px 8px 6px 16px;border-radius:999px;background:rgba(26,13,13,.82);border:1px solid var(--edge);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+.filters{position:sticky;top:0;z-index:20;display:flex;flex-direction:column;align-items:center;gap:8px;margin:0 auto;padding:96px 20px 30px;
+  /* dolu koyu şerit: kapaklar arkadan görünmesin, altı yumuşakça kaybolsun */
+  background:linear-gradient(180deg,var(--dark) 0,var(--dark) 86%,rgba(18,8,8,0) 100%);pointer-events:none}
+.filters .f-row{pointer-events:auto}
+.f-row{display:flex;align-items:center;max-width:100%;padding:6px;border-radius:999px;background:var(--panel);border:1px solid var(--edge);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
 .f-label{flex:none;font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--light);width:34px}
-.f-chips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;scroll-behavior:smooth;-webkit-mask:linear-gradient(90deg,#000 90%,transparent);mask:linear-gradient(90deg,#000 90%,transparent);padding-right:24px}
+.f-chips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;scroll-behavior:smooth;}
+.f-chips.overflow{-webkit-mask:linear-gradient(90deg,#000 88%,transparent);mask:linear-gradient(90deg,#000 88%,transparent);padding-right:24px}
 .f-chips::-webkit-scrollbar{display:none}
 .f-chips button{flex:none;border:1px solid transparent;background:none;padding:8px 14px;border-radius:999px;color:var(--ink);font-size:14px;transition:background .3s,color .3s,border-color .3s}
 @media (hover:hover){.f-chips button:hover{border-color:var(--edge)}}
 .f-chips button[aria-pressed=true]{background:var(--light);color:#2A1408}
-@media (max-width:700px){.filters{top:76px;padding:10px 12px}.f-chips button{padding:7px 12px;font-size:13px}}
+@media (max-width:700px){.filters{padding:86px 12px 24px}.f-chips button{padding:7px 12px;font-size:13px}}
 .search{display:block;width:min(420px,calc(100% - 40px));margin:16px auto 0;padding:14px 20px;border-radius:999px;border:1px solid var(--edge);background:var(--panel);color:var(--paper);font:inherit}
 .search::placeholder{color:var(--faded)}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:34px 22px;max-width:1180px;margin:0 auto;padding:30px 20px 100px;perspective:1200px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:34px 22px;max-width:1180px;margin:-70px auto 0;padding:30px 20px 100px;perspective:1200px}
 .card{text-decoration:none;color:inherit;animation:cardIn .6s var(--ease) both}
 @keyframes cardIn{from{opacity:0;transform:translateY(18px)}}
 .card-cover{position:relative;border-radius:3px 8px 8px 3px;overflow:hidden;aspect-ratio:360/522;background:var(--panel);
@@ -565,3 +569,12 @@ body.menu-open{overflow:hidden}
   .plan{transform-style:preserve-3d;transition:transform .4s var(--ease),box-shadow .4s}
   .plans{perspective:1200px}
 }
+
+/* --- TR / EN dil düğmesi --- */
+.lang-switch{display:inline-flex;padding:3px;border-radius:999px;background:rgba(243,227,211,.06);border:1px solid rgba(243,227,211,.12);flex:none}
+.lang-switch button{border:0;background:none;padding:6px 10px;border-radius:999px;font:600 12px var(--sans);letter-spacing:.06em;color:var(--faded);transition:background .3s,color .3s}
+.lang-switch button[aria-pressed=true]{background:var(--paper);color:var(--dark)}
+.menu .lang-switch{position:relative;margin-top:22px;align-self:flex-start;opacity:0;transition:opacity .5s .45s}
+.menu-open .menu .lang-switch{opacity:1}
+@media (max-width:420px){.nav:has(.menu-btn) .lang-switch{display:none}}
+@media (max-width:860px){.nav .lang-switch{margin-left:auto}.nav .nav-cta{margin-left:0}}
