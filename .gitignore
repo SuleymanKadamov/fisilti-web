@@ -1,0 +1,11 @@
+# Gizli bilgiler asla repoya girmesin
+.env
+.env.*
+*.key
+*.pem
+# Sistem / editör dosyaları
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+node_modules/

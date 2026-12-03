@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; media-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'; upgrade-insecure-requests">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tüm kitaplar · Fısıltı</title>
+<meta name="description" content="Fısıltı kütüphanesindeki bütün klasikler: Türkçe, Özbekçe, İngilizce, Arapça ve İspanyolca.">
+<meta name="theme-color" content="#120808">
+<meta property="og:image" content="img/og.jpg">
+<link rel="icon" href="img/favicon.png">
+<link rel="apple-touch-icon" href="img/apple-touch-icon.png">
+<link rel="stylesheet" href="css/fonts.css">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header class="nav scrolled" id="nav">
+  <a class="brand" href="index.html" aria-label="Fısıltı ana sayfa"><img src="img/favicon.png" alt="" width="34" height="34"><span>Fısıltı</span></a>
+  <nav class="nav-links" aria-label="Bölümler">
+    <a href="index.html#raf">Raf</a>
+    <a href="index.html#dinle-oku">Dinle &amp; Oku</a>
+    <a href="index.html#diller">Diller</a>
+    <a href="index.html#fiyat">Fiyatlar</a>
+  </nav>
+  <a class="btn btn-small btn-glow" href="https://play.google.com/store/apps/details?id=com.fisiltiapp.kitap" target="_blank" rel="noopener noreferrer">İndir</a>
+</header>
+
+<main>
+  <section class="cat-hero">
+    <p class="kicker">Kütüphane</p>
+    <h1>Bütün <em>raf</em></h1>
+    <p class="lead" id="catCount">Fısıltı'daki bütün klasikler.</p>
+    <input class="search" id="q" type="search" placeholder="Kitap ya da yazar ara…" aria-label="Kitap ya da yazar ara">
+  </section>
+
+  <div class="filters" id="filters" role="toolbar" aria-label="Filtreler"></div>
+  <div class="grid" id="grid"></div>
+</main>
+
+<footer class="footer">
+  <div class="foot-brand"><img src="img/favicon.png" alt="" width="28" height="28"> Fısıltı</div>
+  <nav class="foot-links" aria-label="Alt menü">
+    <a href="index.html">Ana sayfa</a>
+    <a href="https://www.instagram.com/fisiltiapp.tr/" target="_blank" rel="noopener noreferrer">Instagram</a>
+    <a href="mailto:fisiltiapp1@gmail.com">İletişim</a>
+    <a href="https://suleymankadamov.github.io/fisilti/gizlilik.html" target="_blank" rel="noopener noreferrer">Gizlilik</a>
+    <a href="https://suleymankadamov.github.io/fisilti/kosullar.html" target="_blank" rel="noopener noreferrer">Koşullar</a>
+  </nav>
+  <p class="foot-copy">© 2026 Fısıltı</p>
+</footer>
+
+<script src="js/books.js"></script>
+<script src="js/kitaplar.js"></script>
+</body>
+</html>
