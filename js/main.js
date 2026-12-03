@@ -92,10 +92,11 @@
   ];
   function heroBooks() {
     const stage = $('#floatStage');
-    const list = mobile() ? FLOAT_MOBILE : FLOAT_DESKTOP;
-    stage.innerHTML = list.map(([id, x, y, w, z, ry, rz]) =>
-      `<div class="fb" data-z="${z}" style="left:${x}%;top:${y}%;--w:${w}px;transform:rotateY(${ry}deg) rotateZ(${rz}deg);filter:${z < .45 ? `blur(${(0.45 - z) * 5}px) brightness(.7)` : 'none'}">
-         <div class="fb-in"><img src="${cover(id)}" alt="" draggable="false"></div></div>`).join('');
+    // Orta genişlikte (tablet / dar pencere) ortadaki kitaplar yazıya binmesin, kitaplar biraz küçülsün
+    const k = mobile() ? 1 : Math.min(1, Math.max(.62, innerWidth / 1300));
+    const list = mobile() ? FLOAT_MOBILE : FLOAT_DESKTOP.filter(([, x, y]) => innerWidth >= 1100 || x <= 10 || x >= 80 || y <= 20);
+    stage.innerHTML = list.map(([id, x, y, w0, z, ry, rz]) => { const w = Math.round(w0 * k); return `<div class="fb" data-z="${z}" style="left:${x}%;top:${y}%;--w:${w}px;transform:rotateY(${ry}deg) rotateZ(${rz}deg);filter:${z < .45 ? `blur(${(0.45 - z) * 5}px) brightness(.7)` : 'none'}">
+         <div class="fb-in"><img src="${cover(id)}" alt="" draggable="false"></div></div>`; }).join('');
     if (!hasGsap || reduced) return;
     const fbs = $$('.fb', stage);
     // nefes alır gibi süzülme
@@ -169,7 +170,12 @@
     current = id;
     const b = byId[id];
     $$('.slot', shelf).forEach(s => { const on = s.dataset.id === id; s.classList.toggle('open', on); s.setAttribute('aria-selected', on); });
-    if (user) { const s = $(`.slot[data-id="${id}"]`, shelf); setTimeout(() => s.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' }), 80); }
+    if (user && shelf.scrollWidth > shelf.clientWidth) {
+      // Sadece rafın kendisini kaydırır (scrollIntoView bütün sayfayı yana kaydırıyordu)
+      const s = $(`.slot[data-id="${id}"]`, shelf);
+      const bw = parseFloat(getComputedStyle(shelf).getPropertyValue('--bw')) || 140;
+      setTimeout(() => shelf.scrollTo({ left: s.offsetLeft + (bw + 26) / 2 - shelf.clientWidth / 2, behavior: 'smooth' }), 60);
+    }
     stopAudio();
     detail.classList.add('swap');
     setTimeout(() => {
@@ -198,7 +204,7 @@
     let i = 0;
     typeTimer = setInterval(() => { for (let k = 0; k < 3 && i < spans.length; k++) spans[i++].classList.add('on'); if (i >= spans.length) clearInterval(typeTimer); }, 28);
   }
-  $('#bdRead').addEventListener('click', () => { renderPage(byId[current]); $('#bdPage').scrollIntoView({ behavior: 'smooth', block: 'center' }); });
+  $('#bdRead').addEventListener('click', () => { renderPage(byId[current]); window.scrollTo({ top: $('#bdPage').getBoundingClientRect().top + scrollY - innerHeight / 2 + 150, behavior: 'smooth' }); });
 
   // Örnek ses: audio/<kitap-id>.mp3 dosyası varsa "Örnek dinle" düğmesi çıkar
   function checkAudio(id) {
@@ -293,15 +299,124 @@
     gsap.from('.phone', { rotateY: -25, rotateX: 8, duration: 1.4, ease: 'power3.out', scrollTrigger: { trigger: '.phone', start: 'top 85%', once: true } });
   }
 
+
+  /* ---------------- Mobil menü ---------------- */
+  function menu() {
+    const btn = $('#menuBtn'), m = $('#menu');
+    const set = (open) => {
+      document.body.classList.toggle('menu-open', open);
+      btn.setAttribute('aria-expanded', open); btn.setAttribute('aria-label', open ? 'Menüyü kapat' : 'Menüyü aç');
+      m.setAttribute('aria-hidden', !open);
+      $('#nav').classList.remove('hide');
+    };
+    btn.addEventListener('click', () => set(!document.body.classList.contains('menu-open')));
+    $$('a', m).forEach(a => a.addEventListener('click', () => set(false)));
+    addEventListener('keydown', e => { if (e.key === 'Escape') set(false); });
+  }
+
+  /* ---------------- Başlıklar kelime kelime ---------------- */
+  function splitHeadings() {
+    if (!hasGsap || reduced || !window.ScrollTrigger) return;
+    $$('.section h2, .final h2').forEach(h => {
+      const words = [];
+      const walk = (node, wrapEm) => {
+        [...node.childNodes].forEach(n => {
+          if (n.nodeType === 3) {
+            n.textContent.split(/(\s+)/).forEach(part => {
+              if (!part) return;
+              if (/^\s+$/.test(part)) { words.push(document.createTextNode(' ')); return; }
+              const wd = document.createElement('span'); wd.className = 'wd';
+              const wi = document.createElement('span'); wi.className = 'wi'; wi.textContent = part;
+              wd.appendChild(wi);
+              if (wrapEm) { const em = document.createElement('em'); em.appendChild(wd); words.push(em); } else words.push(wd);
+            });
+          } else if (n.nodeName === 'BR') words.push(document.createElement('br'));
+          else walk(n, n.nodeName === 'EM');
+        });
+      };
+      walk(h, false);
+      h.textContent = ''; words.forEach(w => h.appendChild(w)); h.classList.add('split');
+      gsap.from($$('.wi', h), { yPercent: 110, rotate: 4, opacity: 0, duration: 1, ease: 'power4.out', stagger: .06,
+        scrollTrigger: { trigger: h, start: 'top 88%', once: true } });
+    });
+  }
+
+  /* ---------------- İlerleme çubuğu + fener + mıknatıs ---------------- */
+  function extras() {
+    const bar = $('#progress');
+    const upd = () => { const max = document.documentElement.scrollHeight - innerHeight; bar.style.transform = `scaleX(${max > 0 ? scrollY / max : 0})`; };
+    addEventListener('scroll', upd, { passive: true }); upd();
+
+    if (isTouch || reduced) return;
+    const lan = $('#lantern');
+    let lx = innerWidth / 2, ly = innerHeight / 2, tx = lx, ty = ly, raf = 0;
+    const loop = () => { lx += (tx - lx) * .12; ly += (ty - ly) * .12; lan.style.transform = `translate(${lx}px,${ly}px)`; raf = Math.abs(tx - lx) + Math.abs(ty - ly) > .5 ? requestAnimationFrame(loop) : 0; };
+    addEventListener('pointermove', e => { tx = e.clientX; ty = e.clientY; lan.classList.add('on'); if (!raf) raf = requestAnimationFrame(loop); }, { passive: true });
+    document.addEventListener('pointerleave', () => lan.classList.remove('on'));
+
+    // mıknatıs düğmeler
+    $$('.btn-glow, .store-btn:not(.is-soon)').forEach(b => {
+      b.addEventListener('pointermove', e => {
+        const r = b.getBoundingClientRect();
+        b.style.transform = `translate(${(e.clientX - r.left - r.width / 2) * .18}px,${(e.clientY - r.top - r.height / 2) * .28}px)`;
+      });
+      b.addEventListener('pointerleave', () => { b.style.transform = ''; });
+    });
+
+    // fiyat kartları fareye göre eğilir
+    $$('.plan').forEach(p => {
+      const base = p.classList.contains('plan-best') ? 'translateY(-10px)' : '';
+      p.addEventListener('pointermove', e => {
+        if (innerWidth <= 700) return;
+        const r = p.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - .5, y = (e.clientY - r.top) / r.height - .5;
+        p.style.transform = `${base} rotateY(${x * 10}deg) rotateX(${-y * 10}deg)`;
+      });
+      p.addEventListener('pointerleave', () => { p.style.transform = ''; });
+    });
+  }
+
+  /* ---------------- Fiyat: telefonda sekmeli kaydırma ---------------- */
+  function plans() {
+    const box = $('#plans'), cards = $$('.plan', box), tabs = $$('.plan-tabs button'), pill = $('.pt-pill');
+    const mark = (i) => {
+      cards.forEach((c, k) => c.classList.toggle('active', k === i));
+      tabs.forEach((t, k) => t.setAttribute('aria-selected', k === i));
+      pill.style.transform = `translateX(${i * 100}%)`;
+    };
+    const go = (i, smooth) => {
+      const c = cards[i];
+      box.scrollTo({ left: c.offsetLeft - (box.clientWidth - c.offsetWidth) / 2, behavior: smooth ? 'smooth' : 'auto' });
+      mark(i);
+    };
+    tabs.forEach((t, i) => t.addEventListener('click', () => go(i, true)));
+    let tmr;
+    box.addEventListener('scroll', () => {
+      clearTimeout(tmr);
+      tmr = setTimeout(() => {
+        const mid = box.scrollLeft + box.clientWidth / 2;
+        let best = 0, d = 1e9;
+        cards.forEach((c, k) => { const dd = Math.abs(c.offsetLeft + c.offsetWidth / 2 - mid); if (dd < d) { d = dd; best = k; } });
+        mark(best);
+      }, 60);
+    }, { passive: true });
+    const init = () => { if (innerWidth <= 700) go(1, false); else cards.forEach(c => c.classList.add('active')); };
+    init(); addEventListener('resize', init);
+  }
+
   /* ---------------- Başlat ---------------- */
+  menu();
+  splitHeadings();
   heroBooks();
   dust();
   buildShelf();
   phone();
   langs();
   scrollFx();
+  extras();
+  plans();
   playIntro(heroIn);
 
   let wasMobile = mobile();
-  addEventListener('resize', () => { if (mobile() !== wasMobile) { wasMobile = mobile(); heroBooks(); hasGsap && window.ScrollTrigger && ScrollTrigger.refresh(); } });
+  let lastW = innerWidth;
+  addEventListener('resize', () => { if (mobile() !== wasMobile || Math.abs(innerWidth - lastW) > 200) { lastW = innerWidth; wasMobile = mobile(); heroBooks(); hasGsap && window.ScrollTrigger && ScrollTrigger.refresh(); } });
 })();

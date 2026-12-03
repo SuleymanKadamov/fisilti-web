@@ -16,11 +16,11 @@
 @media (max-width:700px){ :root{ --bw:118px; --bh:172px; } }
 
 *{box-sizing:border-box}
-html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%;overflow-x:clip}
 body{
   margin:0;background:var(--dark);color:var(--paper);
   font:400 16px/1.6 var(--sans);
-  -webkit-font-smoothing:antialiased;overflow-x:hidden;
+  -webkit-font-smoothing:antialiased;overflow-x:hidden;overflow-x:clip;
 }
 body.locked{overflow:hidden}
 img{max-width:100%;display:block}
@@ -70,7 +70,7 @@ body::before{
 .nav-links{display:flex;gap:4px;margin-left:auto}
 .nav-links a{text-decoration:none;font-size:14px;color:var(--ink);padding:8px 12px;border-radius:999px;transition:color .2s,background .2s}
 .nav-links a:hover{color:var(--paper);background:rgba(240,163,94,.08)}
-@media (max-width:860px){.nav-links{display:none}.nav .btn{margin-left:auto}}
+@media (max-width:860px){.nav-links{display:none}.nav .nav-cta{margin-left:auto}}
 
 /* ================= DÜĞMELER ================= */
 .btn{
@@ -437,3 +437,124 @@ body::before{
 
 @media (max-width:640px){.lang-tabs button{padding:10px 12px;font-size:14px}.lang-text{font-size:17px}}
 .hero::after{content:"";position:absolute;left:0;right:0;bottom:0;height:160px;z-index:1;pointer-events:none;background:linear-gradient(transparent,var(--dark))}
+
+
+/* =========================================================
+   v2 · Mobil düzen + yeni animasyonlar
+   ========================================================= */
+
+/* --- Okuma ilerleme çubuğu --- */
+.progress{position:fixed;top:0;left:0;right:0;height:2px;z-index:60;transform-origin:0 50%;transform:scaleX(0);
+  background:linear-gradient(90deg,var(--wine-2),var(--light),var(--cream));box-shadow:0 0 12px rgba(240,163,94,.8)}
+
+/* --- Fener: fareyi takip eden yumuşak ışık (sadece masaüstü) --- */
+.lantern{position:fixed;left:0;top:0;width:520px;height:520px;margin:-260px 0 0 -260px;z-index:1;pointer-events:none;border-radius:50%;
+  background:radial-gradient(circle,rgba(240,163,94,.10),rgba(240,163,94,.04) 35%,transparent 65%);mix-blend-mode:screen;opacity:0;transition:opacity .6s;will-change:transform}
+.lantern.on{opacity:1}
+@media (hover:none){.lantern{display:none}}
+
+/* --- Hamburger + mobil menü --- */
+.menu-btn{display:none;position:relative;width:44px;height:44px;border:0;border-radius:50%;background:rgba(243,227,211,.08);margin-left:4px;flex:none}
+.menu-btn span{position:absolute;left:13px;right:13px;height:1.6px;border-radius:2px;background:var(--paper);transition:transform .5s var(--ease),top .5s var(--ease)}
+.menu-btn span:first-child{top:17px}.menu-btn span:last-child{top:25px}
+.menu-open .menu-btn span:first-child{top:21px;transform:rotate(45deg)}
+.menu-open .menu-btn span:last-child{top:21px;transform:rotate(-45deg)}
+@media (max-width:860px){.menu-btn{display:block}}
+.menu{position:fixed;inset:0;z-index:45;display:flex;flex-direction:column;justify-content:center;padding:110px 30px 50px;
+  background:rgba(14,7,7,.96);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
+  clip-path:circle(0 at calc(100% - 42px) 40px);visibility:hidden;transition:clip-path .8s var(--ease),visibility 0s .8s}
+.menu-open .menu{clip-path:circle(150% at calc(100% - 42px) 40px);visibility:visible;transition:clip-path .8s var(--ease)}
+.menu-glow{position:absolute;right:-20%;top:-10%;width:90vw;height:90vw;border-radius:50%;background:radial-gradient(circle,rgba(240,163,94,.18),transparent 65%);pointer-events:none}
+.menu-links{display:flex;flex-direction:column;gap:6px;position:relative}
+.menu-links a{display:flex;align-items:baseline;gap:14px;text-decoration:none;font:400 clamp(36px,10vw,54px)/1.15 var(--serif);color:var(--paper);
+  opacity:0;transform:translateY(30px);transition:opacity .5s,transform .7s var(--ease),color .3s}
+.menu-links a small{font:500 12px var(--sans);color:var(--light);letter-spacing:.1em}
+.menu-links a:active{color:var(--light-soft)}
+.menu-open .menu-links a{opacity:1;transform:none}
+.menu-open .menu-links a:nth-child(1){transition-delay:.15s}.menu-open .menu-links a:nth-child(2){transition-delay:.2s}
+.menu-open .menu-links a:nth-child(3){transition-delay:.25s}.menu-open .menu-links a:nth-child(4){transition-delay:.3s}
+.menu-open .menu-links a:nth-child(5){transition-delay:.35s}
+.menu-store{position:relative;margin-top:44px;align-self:flex-start;opacity:0;transform:translateY(20px);transition:opacity .5s .4s,transform .7s .4s var(--ease)}
+.menu-open .menu-store{opacity:1;transform:none}
+body.menu-open{overflow:hidden}
+
+/* --- Başlıklar kelime kelime yükselir --- */
+.split .wd{display:inline-block;overflow:hidden;vertical-align:top;padding:.04em .02em .12em;margin:-.04em -.02em -.12em}
+.split .wi{display:inline-block;will-change:transform}
+
+/* --- Fiyat sekmeleri (sadece telefonda görünür) --- */
+.plan-tabs{display:none}
+.swipe-hint{display:none}
+
+/* ================= TELEFON ================= */
+@media (max-width:700px){
+  .section{padding:76px 18px}
+  .section-head{margin-bottom:34px}
+  .section h2,.final h2{font-size:clamp(32px,9vw,44px)}
+  .lead{font-size:15.5px;margin-top:14px}
+  .kicker{margin-bottom:10px}
+
+  /* hero: kitaplar metne binmesin */
+  .hero{padding:96px 18px 70px}
+  .hero-sub{margin:18px auto 26px}
+  .store-btn{padding:11px 18px 11px 14px;font-size:16px}
+
+  /* raf + kitap detayı */
+  .book-detail{margin-top:30px;gap:22px}
+  .bd-title{font-size:30px}
+  .bd-langs{margin:12px 0}
+  .bd-desc{font-size:15px;margin-bottom:18px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;min-height:0}
+  .bd-actions .btn{padding:12px 18px;font-size:14px}
+  .page-paper{padding:24px 22px 22px;min-height:0}
+  .page-text{font-size:16px;max-height:9.6em}
+
+  /* dinle + oku: liste gizli, telefon küçük */
+  .listen-read{gap:26px}
+  .ticks{display:none}
+  .listen-read .lead{margin-bottom:22px}
+  .phone{transform:scale(.82);transform-origin:top center;margin-bottom:-110px}
+
+  /* diller: kapak küçük, metin yanında */
+  .lang-body{grid-template-columns:72px 1fr;gap:16px;padding:16px 14px 20px}
+  .lang-cover{width:72px;margin:0}
+  .lang-title{font-size:18px;margin-bottom:8px}
+  .lang-text{font-size:15.5px;line-height:1.65;min-height:11em}
+
+  /* özellikler: yana kaydırmalı kartlar */
+  .bento{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -18px;padding:6px 18px 14px;scrollbar-width:none}
+  .bento::-webkit-scrollbar{display:none}
+  .tile,.tile-lg,.tile-wide{flex:0 0 78%;min-height:330px;scroll-snap-align:center;display:flex;flex-direction:column;justify-content:flex-end}
+  .tile-lg h3{font-size:26px}
+  .tile-moon{width:92px;height:92px;margin-left:-46px;top:28px}
+  .tile-icon{margin-bottom:auto;padding-bottom:20px}
+  .swipe-hint{display:block;text-align:center;color:var(--faded);font-size:12px;letter-spacing:.2em;margin:6px 0 0;animation:hint 2.4s ease-in-out infinite}
+  .stats{margin-top:46px}
+  .stats strong{font-size:52px}
+  .stats span{font-size:11px}
+
+  /* fiyat: sekmeli kaydırma */
+  .plan-tabs{position:relative;display:flex;max-width:330px;margin:0 auto 26px;padding:5px;border-radius:999px;background:var(--panel);border:1px solid var(--edge)}
+  .plan-tabs button{flex:1;position:relative;z-index:1;border:0;background:none;padding:10px 0;border-radius:999px;font-weight:500;font-size:14px;color:var(--ink);transition:color .3s}
+  .plan-tabs button[aria-selected=true]{color:#2A1408}
+  .pt-pill{position:absolute;top:5px;bottom:5px;left:5px;width:calc((100% - 10px) / 3);border-radius:999px;background:var(--light);transition:transform .5s var(--ease)}
+  .plans{display:flex;max-width:none;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -18px;padding:18px 18px 10px;scrollbar-width:none}
+  .plans::-webkit-scrollbar{display:none}
+  .plan{flex:0 0 84%;scroll-snap-align:center;padding:28px 24px;transition:transform .5s var(--ease),opacity .5s}
+  .plan:not(.active){transform:scale(.94);opacity:.55}
+  .plan-best{transform:none}
+  .plan-price{font-size:36px}
+
+  /* sss + son */
+  .faq summary{font-size:18px;padding:20px 40px 20px 0}
+  .final{padding:96px 18px}
+  .final-keyhole{width:70px;height:112px;margin-bottom:30px}
+  .footer{justify-content:center;text-align:center}
+  .foot-links{justify-content:center}
+}
+@keyframes hint{0%,100%{opacity:.4;transform:translateX(0)}50%{opacity:1;transform:translateX(6px)}}
+
+/* masaüstü: fiyat kartları fareye göre eğilir */
+@media (hover:hover){
+  .plan{transform-style:preserve-3d;transition:transform .4s var(--ease),box-shadow .4s}
+  .plans{perspective:1200px}
+}

@@ -29,6 +29,9 @@
   <div class="intro-word">Fısıltı</div>
 </div>
 
+<div class="progress" id="progress" aria-hidden="true"></div>
+<div class="lantern" id="lantern" aria-hidden="true"></div>
+
 <!-- ============ ÜST MENÜ ============ -->
 <header class="nav" id="nav">
   <a class="brand" href="#top" aria-label="Fısıltı ana sayfa">
@@ -41,8 +44,22 @@
     <a href="#fiyat">Fiyatlar</a>
     <a href="kitaplar.html">Tüm kitaplar</a>
   </nav>
-  <a class="btn btn-small btn-glow" href="https://play.google.com/store/apps/details?id=com.fisiltiapp.kitap" target="_blank" rel="noopener noreferrer">İndir</a>
+  <a class="btn btn-small btn-glow nav-cta" href="https://play.google.com/store/apps/details?id=com.fisiltiapp.kitap" target="_blank" rel="noopener noreferrer">İndir</a>
+  <button class="menu-btn" id="menuBtn" type="button" aria-label="Menüyü aç" aria-expanded="false" aria-controls="menu"><span></span><span></span></button>
 </header>
+
+<!-- ============ MOBİL MENÜ ============ -->
+<div class="menu" id="menu" aria-hidden="true">
+  <div class="menu-glow" aria-hidden="true"></div>
+  <nav class="menu-links" aria-label="Mobil menü">
+    <a href="#raf"><small>01</small>Raf</a>
+    <a href="#dinle-oku"><small>02</small>Dinle &amp; Oku</a>
+    <a href="#diller"><small>03</small>Diller</a>
+    <a href="#fiyat"><small>04</small>Fiyatlar</a>
+    <a href="kitaplar.html"><small>05</small>Tüm kitaplar</a>
+  </nav>
+  <a class="store-btn menu-store" href="https://play.google.com/store/apps/details?id=com.fisiltiapp.kitap" target="_blank" rel="noopener noreferrer"><span><small>7 gün ücretsiz</small>Google Play'den indir</span></a>
+</div>
 
 <main id="top">
 
@@ -192,7 +209,7 @@
     <p class="kicker">İçeride neler var</p>
     <h2>Küçük ayrıntılar, <em>büyük keyif.</em></h2>
   </div>
-  <div class="bento">
+  <div class="bento" id="bento">
     <div class="tile tile-lg reveal">
       <div class="tile-moon" aria-hidden="true"></div>
       <h3>Uyku zamanlayıcısı</h3>
@@ -220,6 +237,7 @@
     </div>
   </div>
 
+  <p class="swipe-hint" aria-hidden="true">← kaydır →</p>
   <div class="stats reveal">
     <div><strong data-count="88">0</strong><span>klasik kitap</span></div>
     <div><strong data-count="5">0</strong><span>dil</span></div>
@@ -234,7 +252,13 @@
     <h2>Önce 7 gün <em>ücretsiz</em> dene.</h2>
     <p class="lead">Deneme bitmeden iptal edersen hiçbir ücret ödemezsin.</p>
   </div>
-  <div class="plans">
+  <div class="plan-tabs" role="tablist" aria-label="Plan seç">
+    <button type="button" role="tab" data-i="0" aria-selected="false">Aylık</button>
+    <button type="button" role="tab" data-i="1" aria-selected="true">Yıllık</button>
+    <button type="button" role="tab" data-i="2" aria-selected="false">Aile</button>
+    <span class="pt-pill"></span>
+  </div>
+  <div class="plans" id="plans">
     <div class="plan reveal">
       <p class="plan-name">Aylık</p>
       <p class="plan-price">359,99 ₺<small>/ay</small></p>
