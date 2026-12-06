@@ -462,7 +462,7 @@ body::before{
 .lantern{position:fixed;left:0;top:0;width:520px;height:520px;margin:-260px 0 0 -260px;z-index:1;pointer-events:none;border-radius:50%;
   background:radial-gradient(circle,rgba(240,163,94,.10),rgba(240,163,94,.04) 35%,transparent 65%);mix-blend-mode:screen;opacity:0;transition:opacity .6s;will-change:transform}
 .lantern.on{opacity:1}
-@media (hover:none){.lantern{display:none}}
+
 
 /* --- Hamburger + mobil menü --- */
 .menu-btn{display:none;position:relative;width:44px;height:44px;border:0;border-radius:50%;background:rgba(243,227,211,.08);margin-left:4px;flex:none}
@@ -578,3 +578,17 @@ body.menu-open{overflow:hidden}
 .menu-open .menu .lang-switch{opacity:1}
 @media (max-width:420px){.nav:has(.menu-btn) .lang-switch{display:none}}
 @media (max-width:860px){.nav .lang-switch{margin-left:auto}.nav .nav-cta{margin-left:0}}
+
+/* --- Hero: App Store notu --- */
+.hero-soon{display:inline-flex;align-items:center;gap:6px;margin:10px 0 0;font-size:12.5px;color:var(--faded);opacity:.85}
+
+/* --- Telefonda parmağı takip eden ışık --- */
+@media (hover:none){
+  .lantern{width:300px;height:300px;margin:-150px 0 0 -150px;transition:opacity .9s;
+    background:radial-gradient(circle,rgba(251,227,188,.24),rgba(240,163,94,.10) 38%,transparent 66%)}
+}
+.tap-ring{position:fixed;left:0;top:0;width:90px;height:90px;margin:-45px 0 0 -45px;border-radius:50%;pointer-events:none;z-index:2;
+  border:1.5px solid rgba(251,227,188,.55);box-shadow:0 0 24px rgba(240,163,94,.45),inset 0 0 18px rgba(240,163,94,.25);
+  animation:tapRing .75s var(--ease) forwards}
+@keyframes tapRing{from{transform:var(--p) scale(.2);opacity:1}to{transform:var(--p) scale(1.4);opacity:0}}
+@media (max-width:480px){.hero .cta-row .store-btn,.final .cta-row .store-btn{min-width:236px;justify-content:center}}

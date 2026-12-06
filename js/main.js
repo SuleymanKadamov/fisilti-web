@@ -349,10 +349,25 @@
     const upd = () => { const max = document.documentElement.scrollHeight - innerHeight; bar.style.transform = `scaleX(${max > 0 ? scrollY / max : 0})`; };
     addEventListener('scroll', upd, { passive: true }); upd();
 
-    if (isTouch || reduced) return;
+    if (reduced) return;
     const lan = $('#lantern');
     let lx = innerWidth / 2, ly = innerHeight / 2, tx = lx, ty = ly, raf = 0;
     const loop = () => { lx += (tx - lx) * .12; ly += (ty - ly) * .12; lan.style.transform = `translate(${lx}px,${ly}px)`; raf = Math.abs(tx - lx) + Math.abs(ty - ly) > .5 ? requestAnimationFrame(loop) : 0; };
+    if (isTouch) {
+      // Telefon: parmak nereye dokunursa ışık orada yanar, parmakla birlikte gider, bırakınca söner
+      let off;
+      const at = (t, jump) => { tx = t.clientX; ty = t.clientY; if (jump) { lx = tx; ly = ty; lan.style.transform = `translate(${lx}px,${ly}px)`; } lan.classList.add('on'); clearTimeout(off); if (!raf) raf = requestAnimationFrame(loop); };
+      addEventListener('touchstart', e => {
+        const t = e.touches[0]; if (!t) return; at(t, true);
+        const r = document.createElement('span'); r.className = 'tap-ring'; r.setAttribute('aria-hidden', 'true');
+        r.style.setProperty('--p', `translate(${t.clientX}px,${t.clientY}px)`); document.body.appendChild(r);
+        setTimeout(() => r.remove(), 800);
+      }, { passive: true });
+      addEventListener('touchmove', e => { if (e.touches[0]) at(e.touches[0], false); }, { passive: true });
+      const end = () => { off = setTimeout(() => lan.classList.remove('on'), 350); };
+      addEventListener('touchend', end, { passive: true }); addEventListener('touchcancel', end, { passive: true });
+      return;
+    }
     addEventListener('pointermove', e => { tx = e.clientX; ty = e.clientY; lan.classList.add('on'); if (!raf) raf = requestAnimationFrame(loop); }, { passive: true });
     document.addEventListener('pointerleave', () => lan.classList.remove('on'));
 

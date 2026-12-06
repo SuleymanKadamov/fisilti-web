@@ -64,7 +64,7 @@
     'Bütün': 'The whole', 'raf': 'shelf', 'Kitap ya da yazar ara…': 'Search books or authors…', 'Kitap ya da yazar ara': 'Search books or authors', 'Filtreler': 'Filters', 'Ana sayfa': 'Home',
     'Hepsi': 'All', 'Dil': 'Language', 'Tür': 'Genre', 'Roman': 'Novel', 'Öykü': 'Stories', 'Şiir': 'Poetry', 'Polisiye': 'Mystery', 'Fantastik': 'Fantasy', 'Tiyatro': 'Drama', 'Felsefe': 'Philosophy', 'Tarih': 'History',
     'Şiirler': 'Poems', 'kapağı': 'cover', 'Bu seçimde kitap yok. Başka bir dil ya da tür dene.': 'No books match. Try another language or genre.',
-    'kitap bulundu': 'books found', 'klasik, 5 dil. Hepsi tek abonelikte.': 'classics, 5 languages. All in one subscription.',
+    'kitap bulundu': 'books found', 'App Store çok yakında': 'App Store coming soon', 'klasik, 5 dil. Hepsi tek abonelikte.': 'classics, 5 languages. All in one subscription.',
   };
 
   const t = (s) => (lang === 'en' && EN[s] != null ? EN[s] : s);
