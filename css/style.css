@@ -589,3 +589,7 @@ body.menu-open{overflow:hidden}
   animation:tapRing .75s var(--ease) forwards}
 @keyframes tapRing{from{transform:var(--p) scale(.2);opacity:1}to{transform:var(--p) scale(1.4);opacity:0}}
 @media (max-width:480px){.hero .cta-row .store-btn,.final .cta-row .store-btn{min-width:236px;justify-content:center}}
+
+
+
+@media (max-width:420px){.nav:has(.menu-btn) .nav-cta{margin-left:auto}}

@@ -64,7 +64,22 @@
     'Bütün': 'The whole', 'raf': 'shelf', 'Kitap ya da yazar ara…': 'Search books or authors…', 'Kitap ya da yazar ara': 'Search books or authors', 'Filtreler': 'Filters', 'Ana sayfa': 'Home',
     'Hepsi': 'All', 'Dil': 'Language', 'Tür': 'Genre', 'Roman': 'Novel', 'Öykü': 'Stories', 'Şiir': 'Poetry', 'Polisiye': 'Mystery', 'Fantastik': 'Fantasy', 'Tiyatro': 'Drama', 'Felsefe': 'Philosophy', 'Tarih': 'History',
     'Şiirler': 'Poems', 'kapağı': 'cover', 'Bu seçimde kitap yok. Başka bir dil ya da tür dene.': 'No books match. Try another language or genre.',
-    'kitap bulundu': 'books found', 'App Store çok yakında': 'App Store coming soon', 'klasik, 5 dil. Hepsi tek abonelikte.': 'classics, 5 languages. All in one subscription.',
+    'kitap bulundu': 'books found', 'Hediye': 'Gift', 'Kış masalı başladı': 'The winter tale has begun', '· Kış masalı başladı': '· The winter tale has begun', 'Yeni yıla az kaldı': 'New Year is near',
+    'Yeni yılın ilk kitabı': 'The first book of the year,', 'seninle.': 'with you.',
+    'Kar yağarken şömine sesinde bir klasik dinle. Ya da sevdiğine bir kitabın tamamını hediye et, sonsuza kadar onun olsun.': 'Listen to a classic by the crackle of a fireplace while it snows. Or gift a whole book to someone you love, theirs forever.',
+    '99,99 ₺ · sonsuza kadar': '99.99 ₺ · forever', 'Bir kitap hediye et': 'Gift a book', 'iPhone ya da bilgisayarda mısın? Tarayıcıda aç →': 'On iPhone or a computer? Open in your browser →',
+    'Geri sayım': 'Countdown', 'Yeni yıla bir kitapla gir.': 'Step into the New Year with a book.', 'gün': 'days', 'saat': 'hours', 'dakika': 'min', 'saniye': 'sec',
+    'Yılbaşı hediyesi': 'New Year gift', 'Çorap değil,': 'Not socks,', 'bir hikâye': 'a story,', 'hediye et.': 'give that.',
+    'Kitabın bütün bölümleri, seslendirmesiyle birlikte. Abonelik gerekmez, sonsuza kadar onun.': 'Every chapter of the book, narration included. No subscription needed, theirs forever.',
+    'bir kitap · tek seferlik': 'one book · one-time', '1. Kitabı seç': '1. Pick the book', 'Uygulamada “Kitap hediye et”e dokun': 'Tap “Gift a book” in the app',
+    '2. Kodu gönder': '2. Send the code', "WhatsApp'tan ya da mesajla": 'via WhatsApp or a message', '3. Açsın, dinlesin': '3. They open it and listen', 'Her kod yalnızca bir kez kullanılır': 'Each code works only once',
+    'Kışın yenilikler': 'New this winter', 'Dışarıda kar,': 'Snow outside,', 'içeride hikâye.': 'stories inside.',
+    'Arka plan sesleri': 'Background sounds', 'Dinlerken arkada şömine çıtırdasın, yağmur yağsın ya da rüzgâr essin. Gerçek kayıtlar.': 'Let a fireplace crackle, rain fall or wind blow while you listen. Real recordings.',
+    'Arka plan sesi': 'Background sound', 'Şömine': 'Fireplace', 'Yağmur': 'Rain', 'Rüzgâr': 'Wind', 'Dokun, dinle. Uygulamadaki seslerin aynısı.': 'Tap to listen. The same sounds as in the app.',
+    'Günün alıntısı': 'Quote of the day', 'Her sabah bir klasikten tek bir cümle, bildirim olarak.': 'One line from a classic every morning, as a notification.', 'şimdi': 'now',
+    'Yeni yıl okuma hedefi': 'New Year reading goal', 'Yeni yılda kaç kitap? Hedefini koy, rafın dolsun.': 'How many books next year? Set your goal and watch your shelf fill up.',
+    'kitap · ayda bir': 'books · one a month', 'Okuma hedefi': 'Reading goal',
+    'arala,': 'the door,', 'kar dinsin.': 'let the snow settle.', 'Yeni yılın ilk gecesinde ilk sayfa seninle.': 'On the first night of the year, the first page is yours.', 'App Store çok yakında': 'App Store coming soon', 'klasik, 5 dil. Hepsi tek abonelikte.': 'classics, 5 languages. All in one subscription.',
   };
 
   const t = (s) => (lang === 'en' && EN[s] != null ? EN[s] : s);

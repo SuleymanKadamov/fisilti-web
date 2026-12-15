@@ -20,6 +20,9 @@
   const AUDIO = new Set(['kurk-mantolu-madonna', 'kasagi-ve-diger-hikayeler', 'otkan-kunlar', 'wizard-of-oz']);
 
   if (reduced || !hasGsap) document.documentElement.classList.add('reduced');
+
+  // Yılbaşı teması winter.js'te açılır (1 Aralık – 5 Ocak). Açıksa hero tozu yerine onun karı yağar.
+  const XMAS = document.documentElement.classList.contains('yilbasi');
   $('#year').textContent = new Date().getFullYear();
   if (hasGsap && window.ScrollTrigger) gsap.registerPlugin(ScrollTrigger);
 
@@ -45,7 +48,7 @@
 
   /* ---------------- Toz zerrecikleri (logodaki ışık gibi) ---------------- */
   function dust() {
-    const c = $('#dust'); if (!c || reduced) return;
+    const c = $('#dust'); if (!c || reduced || XMAS) return;
     const ctx = c.getContext('2d');
     let w, h, dpr, parts = [], visible = true;
     const N = mobile() ? 28 : 60;
@@ -97,7 +100,7 @@
     // Orta genişlikte (tablet / dar pencere) ortadaki kitaplar yazıya binmesin, kitaplar biraz küçülsün
     const k = mobile() ? 1 : Math.min(1, Math.max(.62, innerWidth / 1300));
     const list = mobile() ? FLOAT_MOBILE : FLOAT_DESKTOP.filter(([, x, y]) => innerWidth >= 1100 || x <= 10 || x >= 80 || y <= 20);
-    stage.innerHTML = list.map(([id, x, y, w0, z, ry, rz]) => { const w = Math.round(w0 * k); return `<div class="fb" data-z="${z}" style="left:${x}%;top:${y}%;--w:${w}px;transform:rotateY(${ry}deg) rotateZ(${rz}deg);filter:${z < .45 ? `blur(${(0.45 - z) * 5}px) brightness(.7)` : 'none'}">
+    stage.innerHTML = list.map(([id, x, y, w0, z, ry, rz], i) => { const w = Math.round(w0 * k); return `<div class="fb" data-z="${z}" style="left:${x}%;top:${y}%;--w:${w}px;transform:rotateY(${ry}deg) rotateZ(${rz}deg);filter:${z < .45 ? `blur(${(0.45 - z) * 5}px) brightness(.7)` : 'none'}">
          <div class="fb-in"><img src="${cover(id)}" alt="" draggable="false"></div></div>`; }).join('');
     if (!hasGsap || reduced) return;
     const fbs = $$('.fb', stage);
@@ -423,7 +426,7 @@
   /* ---------------- Başlat ---------------- */
   menu();
   splitHeadings();
-  heroBooks();
+  if (!XMAS) heroBooks();
   dust();
   buildShelf();
   phone();
@@ -435,5 +438,5 @@
 
   let wasMobile = mobile();
   let lastW = innerWidth;
-  addEventListener('resize', () => { if (mobile() !== wasMobile || Math.abs(innerWidth - lastW) > 200) { lastW = innerWidth; wasMobile = mobile(); heroBooks(); hasGsap && window.ScrollTrigger && ScrollTrigger.refresh(); } });
+  addEventListener('resize', () => { if (mobile() !== wasMobile || Math.abs(innerWidth - lastW) > 200) { lastW = innerWidth; wasMobile = mobile(); if (!XMAS) heroBooks(); hasGsap && window.ScrollTrigger && ScrollTrigger.refresh(); } });
 })();
