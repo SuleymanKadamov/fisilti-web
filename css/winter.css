@@ -14,6 +14,8 @@
 .yilbasi [data-snow]{position:relative}
 .snow-pile{position:absolute;left:-6px;top:-23px;pointer-events:none;z-index:5}
 .yilbasi .tile{overflow:visible}
+.slot>.snow-pile{z-index:6}
+.yilbasi .shelf{padding-top:56px}
 .yilbasi .bento,.yilbasi .plans{padding-top:22px}
 
 /* ---------- gökyüzü ---------- */

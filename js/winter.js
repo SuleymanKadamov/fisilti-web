@@ -201,7 +201,7 @@
   if (!reduced) LAYERS.forEach((L) => { for (let i = 0; i < L.n; i++) flakes.push(mk(L, {}, true)); });
 
   // --- biriken kar: her kartın içine tuval ---
-  const SEL = '[data-snow], .shelf-board';
+  const SEL = '[data-snow], .shelf-board, .slot';
   const piles = [];
   const LIP = 26; // kartın üstünde kar için ayrılan yükseklik
   function makePile(el) {
@@ -223,8 +223,8 @@
       p.w = w;
       const inset = Math.min(p.rad * .55, 18) + 2;
       p.inset = inset;
-      const n = Math.max(10, Math.round((w - inset * 2) / 7));
-      p.max = Math.min(18, 10 + w / 50);
+      const n = Math.max(p.el.classList.contains('slot') ? 6 : 10, Math.round((w - inset * 2) / 7));
+      p.max = p.el.classList.contains('slot') ? 9 : Math.min(18, 10 + w / 50);
       p.bins = Array.from({ length: n }, (_, i) => {
         if (old.length) return old[Math.min(old.length - 1, Math.round(i / n * old.length))];
         const e = Math.pow(Math.sin(Math.PI * (i + .5) / n), .55);
@@ -307,7 +307,7 @@
 
   const refresh = () => {
     document.querySelectorAll(SEL).forEach((el) => {
-      if (el.getBoundingClientRect().width < 40) return;
+      if (el.getBoundingClientRect().width < (el.classList.contains('slot') ? 18 : 40)) return;
       layoutPile(makePile(el));
     });
   };
@@ -317,8 +317,34 @@
   addEventListener('scrollend', refresh, { passive: true });
   document.querySelectorAll('.bento, .plans, .shelf').forEach((sc) => sc.addEventListener('scroll', () => { clearTimeout(sc._t); sc._t = setTimeout(refresh, 120); }, { passive: true }));
 
-  // Dokununca / fareyle geçince dökülsün
+  // Dokununca / fareyle geçince / kitap çekilince: kar havaya uçar, sonra süzülerek düşer
   const clumps = [];
+  const puff = (x, y, vx, power) => ({ x: x + (Math.random() - .5) * 8, y, vx: vx + (Math.random() - .5) * 3 * power, vy: -(2 + Math.random() * 3.5) * power,
+    r: 1 + Math.random() * 2.4, a: 1, spin: Math.random() * 6.28 });
+  // bir yığının bütün karını uçur (amount: 0–1 arası ne kadarı uçsun)
+  const burst = (p, amount = 1, power = 1) => {
+    if (!p || !p.bins.length) return;
+    const L = p.docLeft + p.inset, R = p.docLeft + p.w - p.inset;
+    p.bins.forEach((v, j) => {
+      if (v < .5) return;
+      const take = v * amount; p.bins[j] = v - take;
+      const bx = L + (R - L) * j / Math.max(1, p.bins.length - 1);
+      for (let k = 0; k < Math.min(4, 1 + take / 2.5); k++) clumps.push(puff(bx - scrollX, p.docTop - scrollY - Math.random() * v, 0, power));
+    });
+    p.dirty = true;
+  };
+  // Raf: fareyle kitabın üstüne gelince, kitaba dokununca ya da raf kayınca kar uçar
+  const shelfEl = document.getElementById('shelf');
+  if (shelfEl) {
+    shelfEl.addEventListener('pointerover', (e) => { const sl = e.target.closest('.slot'); if (sl && e.pointerType === 'mouse') burst(sl._pile, .9, .9); });
+    shelfEl.addEventListener('click', (e) => { const sl = e.target.closest('.slot'); if (sl) burst(sl._pile, 1, 1.25); });
+    let sx0 = shelfEl.scrollLeft;
+    shelfEl.addEventListener('scroll', () => {
+      const d = shelfEl.scrollLeft - sx0; sx0 = shelfEl.scrollLeft;
+      if (Math.abs(d) < 2) return;
+      shelfEl.querySelectorAll('.slot').forEach((sl) => { const p = sl._pile; if (p && p.vis && Math.random() < .35) { p.docLeft -= d; burst(p, .5, .7); clumps.slice(-6).forEach((c) => { c.vx -= d * .08; }); } });
+    }, { passive: true });
+  }
   const knock = (cx, cy, vx = 0) => {
     const x = cx + scrollX, y = cy + scrollY;
     for (const p of piles) {
@@ -331,7 +357,7 @@
         if (Math.abs(bx - x) < 24 && v > .4) {
           const take = v * .85; p.bins[j] = v - take; p.dirty = true;
           for (let k = 0; k < Math.min(3, 1 + take / 3); k++) {
-            clumps.push({ x: bx - scrollX + (Math.random() - .5) * 8, y: p.docTop - scrollY - v * Math.random(), vx: vx * .15 + (Math.random() - .5) * 2.4, vy: -1 - Math.random() * 1.8, r: 1.2 + Math.random() * 2.2, a: 1 });
+            clumps.push(puff(bx - scrollX, p.docTop - scrollY - v * Math.random(), vx * .15, 1));
           }
         }
       });
@@ -379,7 +405,8 @@
     }
     for (let i = clumps.length - 1; i >= 0; i--) {
       const c = clumps[i];
-      c.vy += .22 * dt; c.x += c.vx * dt; c.y += c.vy * dt; c.a -= .007 * dt;
+      c.vy = Math.min(c.vy + .12 * dt, 2.2); c.vx *= .985; c.spin += .08 * dt;
+      c.x += (c.vx + Math.sin(c.spin) * .35 + wind * .6) * dt; c.y += c.vy * dt; c.a -= .0045 * dt;
       if (c.y > H + 10 || c.a <= 0) { clumps.splice(i, 1); continue; }
       ctx.fillStyle = `rgba(255,255,255,${c.a})`; ctx.beginPath(); ctx.arc(c.x, c.y, c.r, 0, 6.29); ctx.fill();
     }
