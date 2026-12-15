@@ -153,83 +153,185 @@
   }
 
   /* =========================================================
-     KAR: yağar, kartların üstüne konar, dokununca dökülür
+     KAR
+     - Yağan kar: tüm sayfanın önünde sabit tek bir katman. Üç derinlik (uzak / orta / yakın),
+       yakındakiler büyük ve bulanık; arada rüzgâr eser. Taneler önceden çizilmiş küçük
+       resimlerle (sprite) basılır, ucuzdur.
+     - Biriken kar: her kartın İÇİNE yerleşen küçük bir tuval. Kartla birlikte kayar, kaydırırken
+       hiçbir şey ölçülmez (eski sürümdeki yavaşlık ve "ortada kalan kar" bundan oluyordu).
+       Kartların sayfadaki yeri saniyede bir ve boyut değişince ölçülür.
      ========================================================= */
   const cv = document.createElement('canvas');
   cv.className = 'snow-layer'; cv.setAttribute('aria-hidden', 'true');
   document.body.appendChild(cv);
   const ctx = cv.getContext('2d');
   let W = 0, H = 0, dpr = 1;
-  const size = () => { dpr = Math.min(devicePixelRatio || 1, 2); W = innerWidth; H = innerHeight; cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); };
-  size(); addEventListener('resize', size);
+  const size = () => { dpr = Math.min(devicePixelRatio || 1, 1.75); W = innerWidth; H = innerHeight; cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); };
+  size();
 
-  // Üstüne kar konabilen yüzeyler
+  // --- tane resimleri: yumuşak kenarlı, ortası daha dolu (gerçek kar tanesi gibi) ---
+  const sprite = (r, blur, alpha) => {
+    const s = Math.ceil((r + blur) * 2 * 2) + 2, c = document.createElement('canvas');
+    c.width = c.height = s; const g = c.getContext('2d'), m = s / 2;
+    const gr = g.createRadialGradient(m, m, 0, m, m, (r + blur) * 2);
+    gr.addColorStop(0, `rgba(255,255,255,${alpha})`);
+    gr.addColorStop(Math.max(.05, r / (r + blur) * .5), `rgba(255,255,255,${alpha * .85})`);
+    gr.addColorStop(.55, `rgba(245,248,255,${alpha * .25})`);
+    gr.addColorStop(1, 'rgba(240,245,255,0)');
+    g.fillStyle = gr; g.fillRect(0, 0, s, s);
+    return { c, s };
+  };
+  const SPR = {
+    far: [sprite(.8, .6, .55), sprite(1.1, .7, .6)],
+    mid: [sprite(1.5, .9, .85), sprite(2, 1, .9), sprite(2.4, 1.2, .85)],
+    near: [sprite(4, 5, .35), sprite(5.5, 7, .28)],
+  };
+
+  const LAYERS = [
+    { k: 'far', n: mobile ? 26 : 60, vy: [.25, .45], sw: [2, 5], land: false },
+    { k: 'mid', n: mobile ? 26 : 55, vy: [.5, .95], sw: [4, 10], land: true },
+    { k: 'near', n: mobile ? 3 : 6, vy: [1.3, 2], sw: [10, 22], land: false },
+  ];
+  const rnd = (a, b) => a + Math.random() * (b - a);
+  const flakes = [];
+  const mk = (L, f = {}, init) => Object.assign(f, {
+    L, x: Math.random() * (W + 200) - 100, y: init ? Math.random() * H : -20 - Math.random() * 40,
+    vy: rnd(...L.vy), sw: rnd(...L.sw), ph: Math.random() * 6.28, fr: rnd(.6, 1.4), img: SPR[L.k][Math.floor(Math.random() * SPR[L.k].length)],
+  });
+  if (!reduced) LAYERS.forEach((L) => { for (let i = 0; i < L.n; i++) flakes.push(mk(L, {}, true)); });
+
+  // --- biriken kar: her kartın içine tuval ---
   const SEL = '[data-snow], .shelf-board';
-  const piles = new Map(); // el -> {bins, max}
-  const pileOf = (el) => {
-    let p = piles.get(el);
-    if (!p) {
-      const w = el.getBoundingClientRect().width;
-      const n = Math.max(8, Math.round(w / 12));
-      const max = Math.min(16, 8 + w / 60);
-      // başta biraz kar olsun (açılır açılmaz görünsün), kenarlarda daha az
-      const bins = Array.from({ length: n }, (_, i) => { const e = Math.sin(Math.PI * (i + .5) / n); return max * (.25 + Math.random() * .2) * Math.pow(e, .6); });
-      p = { bins, max }; piles.set(el, p);
-    }
+  const piles = [];
+  const LIP = 26; // kartın üstünde kar için ayrılan yükseklik
+  function makePile(el) {
+    if (el._pile) return el._pile;
+    const c = document.createElement('canvas');
+    c.className = 'snow-pile'; c.setAttribute('aria-hidden', 'true');
+    el.appendChild(c);
+    const rad = parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0;
+    const p = { el, c, g: c.getContext('2d'), rad, bins: [], noise: [], max: 0, w: 0, dirty: true, docTop: 0, docLeft: 0, vis: false, glints: [] };
+    el._pile = p; piles.push(p);
     return p;
-  };
-  let surfaces = [];
-  const scan = () => {
-    surfaces = [];
-    for (const el of document.querySelectorAll(SEL)) {
-      const r = el.getBoundingClientRect();
-      if (r.width < 40 || r.bottom < -40 || r.top > H + 40) continue;
-      if (getComputedStyle(el).visibility === 'hidden') continue;
-      const op = +getComputedStyle(el).opacity; if (op < .5) continue;
-      const rad = parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0;
-      surfaces.push({ el, r, inset: Math.min(rad * .55, 18) + 2, p: pileOf(el) });
+  }
+  function layoutPile(p) {
+    const r = p.el.getBoundingClientRect();
+    p.docTop = r.top + scrollY; p.docLeft = r.left + scrollX;
+    const w = Math.round(r.width);
+    if (w !== p.w && w > 0) {
+      const old = p.bins;
+      p.w = w;
+      const inset = Math.min(p.rad * .55, 18) + 2;
+      p.inset = inset;
+      const n = Math.max(10, Math.round((w - inset * 2) / 7));
+      p.max = Math.min(18, 10 + w / 50);
+      p.bins = Array.from({ length: n }, (_, i) => {
+        if (old.length) return old[Math.min(old.length - 1, Math.round(i / n * old.length))];
+        const e = Math.pow(Math.sin(Math.PI * (i + .5) / n), .55);
+        return p.max * (.5 + Math.random() * .22) * e; // başta güzelce kar olsun
+      });
+      // tümsekler: rastgele ama yumuşak (iki kez komşularla ortalanır, diken diken olmasın)
+      let nz = p.bins.map(() => Math.random());
+      for (let k = 0; k < 2; k++) nz = nz.map((v, i) => (v * 2 + (nz[i - 1] ?? v) + (nz[i + 1] ?? v)) / 4);
+      p.noise = nz.map((v) => Math.min(1, Math.max(0, (v - .5) * 2.2 + .5)));
+      p.glints = Array.from({ length: Math.max(2, Math.round(w / 90)) }, () => ({ i: Math.random(), ph: Math.random() * 6.28 }));
+      p.c.width = Math.round((w + 12) * dpr); p.c.height = Math.round(LIP * dpr);
+      p.c.style.width = `${w + 12}px`; p.c.style.height = `${LIP}px`;
+      p.g.setTransform(dpr, 0, 0, dpr, 0, 0);
+      p.dirty = true;
     }
+    p.vis = r.bottom > -60 && r.top < innerHeight + 60 && r.width > 0;
+  }
+  const heightAt = (p, xDoc) => {
+    const L = p.docLeft + p.inset, R = p.docLeft + p.w - p.inset;
+    if (xDoc < L || xDoc > R) return -1;
+    const f = (xDoc - L) / (R - L) * (p.bins.length - 1), i = Math.floor(f), t = f - i;
+    return p.bins[i] * (1 - t) + (p.bins[Math.min(i + 1, p.bins.length - 1)] || 0) * t;
   };
-  const heightAt = (s, x) => {
-    const { bins } = s.p, L = s.r.left + s.inset, R = s.r.right - s.inset;
-    if (x < L || x > R) return -1;
-    const f = (x - L) / (R - L) * (bins.length - 1), i = Math.floor(f), t = f - i;
-    return bins[i] * (1 - t) + (bins[Math.min(i + 1, bins.length - 1)] || 0) * t;
-  };
-  const addSnow = (s, x, amt) => {
-    const { bins, max } = s.p, L = s.r.left + s.inset, R = s.r.right - s.inset;
-    const i = Math.round((x - L) / (R - L) * (bins.length - 1));
-    [[0, 1], [-1, .55], [1, .55], [-2, .2], [2, .2]].forEach(([o, k]) => {
+  const addSnow = (p, xDoc, amt) => {
+    const { bins, max } = p, L = p.docLeft + p.inset, R = p.docLeft + p.w - p.inset;
+    const i = Math.round((xDoc - L) / (R - L) * (bins.length - 1));
+    [[0, 1], [-1, .6], [1, .6], [-2, .25], [2, .25]].forEach(([o, k]) => {
       const j = i + o; if (j < 0 || j >= bins.length) return;
       const edge = Math.pow(Math.sin(Math.PI * (j + .5) / bins.length), .5);
-      bins[j] = Math.min(max * (.35 + .65 * edge), bins[j] + amt * k);
+      bins[j] = Math.min(max * (.3 + .7 * edge), bins[j] + amt * k);
+    });
+    p.dirty = true;
+  };
+
+  // Gerçekçi kar yığını çizimi: tümsekli üst, gölgeli alt, hafif mavi gölge, parıltılar
+  function drawPile(p, t) {
+    const g = p.g, n = p.bins.length, w = p.w;
+    g.clearRect(0, 0, w + 12, LIP);
+    if (!p.bins.some((v) => v > .5)) return;
+    const base = LIP - 3, L = 6 + p.inset, R = 6 + w - p.inset;
+    const hx = (j) => L + (R - L) * j / (n - 1);
+    const hy = (j) => base - p.bins[j] * (.72 + p.noise[j] * .56);
+    // kartın üstüne düşen yumuşak gölge
+    g.fillStyle = 'rgba(0,0,0,.28)';
+    g.beginPath(); g.ellipse((L + R) / 2, base + 2.2, (R - L) / 2 + 2, 2.2, 0, 0, 6.29); g.fill();
+    // kar gövdesi
+    g.beginPath();
+    g.moveTo(L - 5, base + 1.5);
+    g.quadraticCurveTo(L - 3, hy(0), hx(0), hy(0));
+    for (let j = 1; j < n; j++) { const mx = (hx(j - 1) + hx(j)) / 2, my = (hy(j - 1) + hy(j)) / 2; g.quadraticCurveTo(hx(j - 1), hy(j - 1), mx, my); }
+    g.quadraticCurveTo(R + 3, hy(n - 1), R + 5, base + 1.5);
+    // alt kenar: kartın köşesine biraz taşan, aşağı sarkan dudak
+    for (let j = n - 1; j >= 0; j -= 3) g.lineTo(hx(j), base + 1.2 + (p.noise[j] > .7 ? 1.8 : .6));
+    g.closePath();
+    const top = base - p.max;
+    const gr = g.createLinearGradient(0, top, 0, base + 3);
+    gr.addColorStop(0, '#FFFFFF'); gr.addColorStop(.45, '#F7F5F2'); gr.addColorStop(.85, '#DCE3EE'); gr.addColorStop(1, '#B9C3D3');
+    g.fillStyle = gr; g.fill();
+    // üst kenarda ışık
+    g.save(); g.clip();
+    g.strokeStyle = 'rgba(255,255,255,.95)'; g.lineWidth = 1.2;
+    g.beginPath(); g.moveTo(hx(0), hy(0) + .6);
+    for (let j = 1; j < n; j++) g.lineTo(hx(j), hy(j) + .6);
+    g.stroke();
+    // yandan hafif sıcak ışık (sitenin amber ışığı karı aydınlatır)
+    const side = g.createLinearGradient(L, 0, R, 0);
+    side.addColorStop(0, 'rgba(255,190,120,.10)'); side.addColorStop(.5, 'rgba(255,255,255,0)'); side.addColorStop(1, 'rgba(150,175,220,.10)');
+    g.fillStyle = side; g.fillRect(L - 6, top - 2, R - L + 12, p.max + 6);
+    g.restore();
+    // parıltılar
+    for (const gl of p.glints) {
+      const j = Math.min(n - 1, Math.floor(gl.i * n)); if (p.bins[j] < 2.5) continue;
+      const a = Math.max(0, Math.sin(t / 900 + gl.ph)) ** 6;
+      if (a < .05) continue;
+      const x = hx(j), y = hy(j) + 2;
+      g.fillStyle = `rgba(255,255,255,${a})`;
+      g.fillRect(x - .5, y - 2.5, 1, 5); g.fillRect(x - 2.5, y - .5, 5, 1);
+    }
+  }
+
+  const refresh = () => {
+    document.querySelectorAll(SEL).forEach((el) => {
+      if (el.getBoundingClientRect().width < 40) return;
+      layoutPile(makePile(el));
     });
   };
-
-  // Kar taneleri
-  const N = reduced ? 0 : (mobile ? 50 : 110);
-  const mk = (init) => {
-    const big = Math.random() < .04;
-    return { x: Math.random() * W, y: init ? Math.random() * H : -12, r: big ? 6 + Math.random() * 5 : 1 + Math.random() * 1.9,
-      vy: big ? .9 + Math.random() * .4 : .35 + Math.random() * .55, sw: 3 + Math.random() * 6, ph: Math.random() * 6.28, big };
-  };
-  const flakes = Array.from({ length: N }, () => mk(true));
-  const clumps = []; // dökülen kar parçaları
-  let lastScroll = scrollY;
+  refresh();
+  setInterval(refresh, 1000);
+  addEventListener('resize', () => { size(); refresh(); });
+  addEventListener('scrollend', refresh, { passive: true });
+  document.querySelectorAll('.bento, .plans, .shelf').forEach((sc) => sc.addEventListener('scroll', () => { clearTimeout(sc._t); sc._t = setTimeout(refresh, 120); }, { passive: true }));
 
   // Dokununca / fareyle geçince dökülsün
-  const knock = (px, py, vx = 0) => {
-    for (const s of surfaces) {
-      const h = heightAt(s, px); if (h <= .5) continue;
-      const top = s.r.top - h;
-      if (py < top - 22 || py > s.r.top + 14) continue;
-      const { bins } = s.p, L = s.r.left + s.inset, R = s.r.right - s.inset;
-      bins.forEach((v, j) => {
-        const bx = L + (R - L) * j / (bins.length - 1);
-        if (Math.abs(bx - px) < 26 && v > .4) {
-          const take = v * .85; bins[j] = v - take;
-          for (let k = 0; k < Math.min(4, 1 + take / 3); k++) {
-            clumps.push({ x: bx + (Math.random() - .5) * 8, y: s.r.top - v * Math.random(), vx: vx * .15 + (Math.random() - .5) * 2.2, vy: -1.2 - Math.random() * 1.6, r: 1.4 + Math.random() * 2.2, a: 1 });
+  const clumps = [];
+  const knock = (cx, cy, vx = 0) => {
+    const x = cx + scrollX, y = cy + scrollY;
+    for (const p of piles) {
+      if (!p.vis) continue;
+      const h = heightAt(p, x); if (h <= .5) continue;
+      if (y < p.docTop - h - 22 || y > p.docTop + 14) continue;
+      const L = p.docLeft + p.inset, R = p.docLeft + p.w - p.inset;
+      p.bins.forEach((v, j) => {
+        const bx = L + (R - L) * j / (p.bins.length - 1);
+        if (Math.abs(bx - x) < 24 && v > .4) {
+          const take = v * .85; p.bins[j] = v - take; p.dirty = true;
+          for (let k = 0; k < Math.min(3, 1 + take / 3); k++) {
+            clumps.push({ x: bx - scrollX + (Math.random() - .5) * 8, y: p.docTop - scrollY - v * Math.random(), vx: vx * .15 + (Math.random() - .5) * 2.4, vy: -1 - Math.random() * 1.8, r: 1.2 + Math.random() * 2.2, a: 1 });
           }
         }
       });
@@ -237,67 +339,47 @@
   };
   let lx = null;
   addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse') { knock(e.clientX, e.clientY, lx == null ? 0 : e.clientX - lx); lx = e.clientX; } }, { passive: true });
-  addEventListener('touchmove', (e) => { const t = e.touches[0]; if (t) knock(t.clientX, t.clientY); }, { passive: true });
   addEventListener('touchstart', (e) => { const t = e.touches[0]; if (t) knock(t.clientX, t.clientY); }, { passive: true });
+  addEventListener('touchmove', (e) => { const t = e.touches[0]; if (t) knock(t.clientX, t.clientY); }, { passive: true });
 
-  const drawPile = (s) => {
-    const { bins } = s.p; if (!bins.some((v) => v > .6)) return;
-    const L = s.r.left + s.inset, R = s.r.right - s.inset, top = s.r.top + 1.5, n = bins.length;
-    const px = (j) => L + (R - L) * j / (n - 1);
-    ctx.beginPath();
-    ctx.moveTo(L - 4, top);
-    ctx.lineTo(px(0), top - bins[0]);
-    for (let j = 1; j < n; j++) {
-      const mx = (px(j - 1) + px(j)) / 2, my = top - (bins[j - 1] + bins[j]) / 2;
-      ctx.quadraticCurveTo(px(j - 1), top - bins[j - 1], mx, my);
-    }
-    ctx.lineTo(px(n - 1), top - bins[n - 1]);
-    ctx.lineTo(R + 4, top);
-    // alt kenar: karın kartın üst kenarına hafifçe sarkan dudağı
-    ctx.quadraticCurveTo((L + R) / 2, top + 3.5, L - 4, top);
-    ctx.closePath();
-    const g = ctx.createLinearGradient(0, top - s.p.max, 0, top + 3);
-    g.addColorStop(0, '#FFFFFF'); g.addColorStop(.7, '#F4EEE6'); g.addColorStop(1, '#D9D2CC');
-    ctx.fillStyle = g;
-    ctx.shadowColor = 'rgba(0,0,0,.35)'; ctx.shadowBlur = 6; ctx.shadowOffsetY = 2;
-    ctx.fill();
-    ctx.shadowColor = 'transparent';
-  };
-
-  let visible = !document.hidden, scanT = 0;
+  // Rüzgâr: yavaş dalgalanır, arada bir hafif bir esinti gelir
+  let wind = 0, gust = 0, gustT = 0;
+  let visible = !document.hidden;
   document.addEventListener('visibilitychange', () => { visible = !document.hidden; });
+  let last = 0, fc = 0;
   (function frame(t) {
     requestAnimationFrame(frame);
     if (!visible) return;
-    if (t - scanT > 120 || scrollY !== lastScroll) { scan(); scanT = t; lastScroll = scrollY; }
+    const dt = Math.min(2.5, (t - last) / 16.7 || 1); last = t;
+    if (t > gustT) { gust = (Math.random() - .3) * 1.6; gustT = t + 4000 + Math.random() * 7000; }
+    wind += ((Math.sin(t / 7000) * .35 + gust) - wind) * .004 * dt;
+
+    // biriken kar (sadece değişince ya da parıltı için ekranda olanlar)
+    fc++;
+    for (const p of piles) if (p.vis && (p.dirty || fc % 6 === 0)) { drawPile(p, t); p.dirty = false; }
+
     ctx.clearRect(0, 0, W, H);
-    for (const s of surfaces) drawPile(s);
-    // taneler
+    const sy = scrollY, sx = scrollX;
     for (const f of flakes) {
       const py = f.y;
-      f.y += f.vy;
-      const x = f.x + Math.sin(t / 1600 + f.ph) * f.sw;
-      if (!f.big) {
-        // bir kartın üstüne mi kondu?
-        for (const s of surfaces) {
-          const h = heightAt(s, x); if (h < 0) continue;
-          const top = s.r.top - h;
-          if (py <= top && f.y >= top) { addSnow(s, x, f.r * .55); Object.assign(f, mk(false)); break; }
+      f.y += f.vy * dt;
+      f.x += wind * (f.L.k === 'near' ? 1.6 : f.L.k === 'far' ? .5 : 1) * dt;
+      const x = f.x + Math.sin(t / (1500 * f.fr) + f.ph) * f.sw;
+      if (f.L.land) {
+        const xd = x + sx;
+        for (const p of piles) {
+          if (!p.vis) continue;
+          const h = heightAt(p, xd); if (h < 0) continue;
+          const top = p.docTop - sy - h + LIP - 3 - LIP + 1; // yığının üst noktası (ekranda)
+          if (py <= top && f.y >= top) { addSnow(p, xd, .9 + Math.random() * .7); mk(f.L, f, false); break; }
         }
       }
-      if (f.y > H + 12) Object.assign(f, mk(false));
-      if (f.big) {
-        const g = ctx.createRadialGradient(x, f.y, 0, x, f.y, f.r * 2);
-        g.addColorStop(0, 'rgba(255,255,255,.22)'); g.addColorStop(1, 'rgba(255,255,255,0)');
-        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, f.y, f.r * 2, 0, 6.29); ctx.fill();
-      } else {
-        ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.beginPath(); ctx.arc(x, f.y, f.r, 0, 6.29); ctx.fill();
-      }
+      if (f.y > H + 30 || f.x < -140 || f.x > W + 140) mk(f.L, f, false);
+      ctx.drawImage(f.img.c, x - f.img.s / 2, f.y - f.img.s / 2);
     }
-    // dökülen kar parçaları
     for (let i = clumps.length - 1; i >= 0; i--) {
       const c = clumps[i];
-      c.vy += .22; c.x += c.vx; c.y += c.vy; c.a -= .006;
+      c.vy += .22 * dt; c.x += c.vx * dt; c.y += c.vy * dt; c.a -= .007 * dt;
       if (c.y > H + 10 || c.a <= 0) { clumps.splice(i, 1); continue; }
       ctx.fillStyle = `rgba(255,255,255,${c.a})`; ctx.beginPath(); ctx.arc(c.x, c.y, c.r, 0, 6.29); ctx.fill();
     }

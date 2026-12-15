@@ -9,8 +9,12 @@
 .xm-only[hidden]{display:none!important}
 .yilbasi .xm-hide{display:none!important}
 
-/* ---------- kar katmanı (tüm sayfa) ---------- */
+/* ---------- kar katmanı (tüm sayfa) + kartların üstünde biriken kar ---------- */
 .snow-layer{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:30}
+.yilbasi [data-snow]{position:relative}
+.snow-pile{position:absolute;left:-6px;top:-23px;pointer-events:none;z-index:5}
+.yilbasi .tile{overflow:visible}
+.yilbasi .bento,.yilbasi .plans{padding-top:22px}
 
 /* ---------- gökyüzü ---------- */
 .yilbasi body{background:#120808}
